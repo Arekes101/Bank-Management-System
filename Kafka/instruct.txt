@@ -1,0 +1,14 @@
+docker compose up -d
+docker ps
+docker logs kafka
+
+docker exec -it kafka bash
+
+/opt/kafka/bin/kafka-topics.sh \
+--create \
+--topic transaction-events \
+--bootstrap-server localhost:9092
+
+/opt/kafka/bin/kafka-topics.sh --list --bootstrap-server localhost:9092
+
+exit

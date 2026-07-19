@@ -10,12 +10,13 @@ import com.bank.transaction.enums.TransactionStatus;
 import com.bank.transaction.enums.TransactionType;
 import com.bank.transaction.exception.InsufficientBalanceException;
 import com.bank.transaction.exception.ResourceNotFoundException;
+import com.bank.transaction.kafka.dto.TransactionEvent;
+import com.bank.transaction.kafka.producer.TransactionProducer;
 import com.bank.transaction.mapper.TransactionMapper;
 import com.bank.transaction.repository.TransactionRepository;
 import com.bank.transaction.service.TransactionService;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -24,13 +25,16 @@ public class TransactionServiceImpl implements TransactionService {
     private final TransactionRepository transactionRepository;
     private final AccountServiceClient accountServiceClient;
     private final TransactionMapper transactionMapper;
+    private final TransactionProducer transactionProducer;
 
     public TransactionServiceImpl(TransactionRepository transactionRepository,
                                   AccountServiceClient accountServiceClient,
-                                  TransactionMapper transactionMapper) {
+                                  TransactionMapper transactionMapper,
+                                  TransactionProducer transactionProducer) {
         this.transactionRepository = transactionRepository;
         this.accountServiceClient = accountServiceClient;
         this.transactionMapper = transactionMapper;
+        this.transactionProducer = transactionProducer;
     }
 
     @Override
@@ -97,6 +101,18 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         transaction = transactionRepository.save(transaction);
+
+        TransactionEvent event = new TransactionEvent(
+                transaction.getTransactionId(),
+                transaction.getFromAccountId(),
+                transaction.getToAccountId(),
+                transaction.getAmount(),
+                transaction.getTransactionType(),
+                transaction.getStatus(),
+                transaction.getTransactionTime()
+        );
+
+        transactionProducer.sendTransactionEvent(event);
 
         return transactionMapper.toResponse(transaction);
     }
