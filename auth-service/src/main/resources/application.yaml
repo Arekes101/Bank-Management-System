@@ -8,7 +8,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/auth_service
     username: postgres
-    password: qazplm
+  password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: update
